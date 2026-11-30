@@ -365,6 +365,7 @@ _TERMOMETRO_OLYMPUS_INICIO = date(2026, 11, 19)
 _TERMOMETRO_OLYMPUS_META_PADRAO = 150_000
 _TERMOMETRO_OLYMPUS_METAS_ESPECIAIS = {
     date(2026, 11, 19): 200_000,
+    date(2026, 11, 30): 200_000,  # pedido do João, 30/11
 }
 
 
@@ -967,9 +968,20 @@ def _calcular_dados(month_str):
     excluidos_normalizados = {crn_texto.norm(n) for n in config.SDR_EXCLUIDOS}
     sdrs_norm_oficial = {m["nome_norm"] for m in metas if m["papel"] == "sdr"}
     closers_norm_oficial = {m["nome_norm"] for m in metas if m["papel"] == "closer"}
+    # CORRIGIDO (pedido do João 30/11 — viu a Rosemira Rodrigues aparecendo
+    # no Detalhamento do dia · SDR): até aqui `nomes_sdr` só filtrava por
+    # papel=="sdr" (R2) na planilha de Metas, sem olhar a subarea — então
+    # SDR de QUALQUER squad/funil (não só Sniper) com esse papel aparecia
+    # neste painel, que é Sniper-only (Detalhamento, Destaque do dia,
+    # Destaque contínuo). A Meta do time Sniper já filtrava certo por
+    # subarea (ver `nomes_sniper_norm` mais abaixo); agora `nomes_sdr`
+    # usa o mesmo critério (subarea == "sniper"), pra não vazar SDR de
+    # outro squad aqui de novo.
     nomes_sdr = {
         p["nome"] for p in colab
-        if p["nome_norm"] in sdrs_norm_oficial and p["nome_norm"] not in excluidos_normalizados
+        if p["nome_norm"] in sdrs_norm_oficial
+        and p["nome_norm"] not in excluidos_normalizados
+        and crn_texto.norm(p.get("subarea") or "") == "sniper"
     }
     nomes_closer = {
         p["nome"] for p in colab

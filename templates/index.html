@@ -53,11 +53,11 @@
        fica só na faixa do cabeçalho, não na página inteira (o fundo
        continua preto sólido, como pedido antes). Era o numeral "5" (logo
        do "BOARD 5ANOS"); TROCADO 03/11 (pedido do João, depois da
-       renomeação pra "BOARD BLACK NOVEMBER") por "BLACK NOVEMBER" —
-       fonte bem menor que o "5" sozinho pra caber a frase inteira sem
-       estourar o cabeçalho. */
+       renomeação pra "BOARD BLACK NOVEMBER") por "BLACK NOVEMBER";
+       TROCADO DE VOLTA 01/12 (Black November acabou, pedido do João) por
+       "BOARD ACADEMY". */
   header::before {
-    content: "BLACK NOVEMBER";
+    content: "BOARD ACADEMY";
     position: absolute;
     /* Empurrado pro canto inferior direito (pedido do João 03/11: "deixe
        mais para o canto e desça um pouco, não dá pra ver direito") —
@@ -942,7 +942,9 @@
   </div>
   {% endif %}
 
-  <footer>{{ nome_painel }} &middot; Board Academy</footer>
+  {# nome_painel virou "BOARD ACADEMY" (pedido do João 01/12, fim da Black
+     November) — tirado o " · Board Academy" fixo daqui pra não duplicar. #}
+  <footer>{{ nome_painel }}</footer>
 </div>
 <script>
   // Botão "Detalhes" (lista de reuniões validadas no mês, por SDR) — só

@@ -213,7 +213,7 @@ app.jinja_loader = ChoiceLoader([
     FileSystemLoader(_BASE_DIR),
 ])
 
-NOME_PAINEL = "BOARD BLACK NOVEMBER"
+NOME_PAINEL = "BOARD ACADEMY"  # Black November acabou (pedido do João, 01/12) — painel volta a ser "Board Academy" puro.
 
 # ---------------------------------------------------------------------------
 # Metas diárias FIXAS (pedido do João, 06/10) — diferente do ARENA, que
@@ -368,9 +368,47 @@ _TERMOMETRO_OLYMPUS_METAS_ESPECIAIS = {
     date(2026, 11, 30): 200_000,  # pedido do João, 30/11
 }
 
+# Ramp-down de dezembro/2026 (pedido do João, 01/12 — "Black November
+# terminou"): os primeiros 10 dias ÚTEIS de dezembro saem com meta de
+# R$80K/dia em vez dos R$150K padrão, EXCETO toda quinta-feira, que o
+# próprio João pediu pra manter em R$150K mesmo dentro dessa janela. Depois
+# desses 10 dias úteis, volta tudo ao padrão (R$150K, já o default). "Dia
+# útil" usa a mesma fonte oficial de feriados da CRN (fontes.
+# carregar_feriados(), já carregada em _calcular_dados pra meta diária do
+# Closer) — não reimplementa nada, só filtra fim de semana/feriado.
+_TERMOMETRO_OLYMPUS_80K_INICIO = date(2026, 12, 1)
+_TERMOMETRO_OLYMPUS_80K_QTD_DIAS_UTEIS = 10
+_TERMOMETRO_OLYMPUS_META_80K = 80_000
+_QUINTA_FEIRA = 3  # date.weekday(): segunda=0 ... domingo=6
 
-def _meta_termometro_olympus_do_dia(dia):
-    return _TERMOMETRO_OLYMPUS_METAS_ESPECIAIS.get(dia, _TERMOMETRO_OLYMPUS_META_PADRAO)
+
+def _dias_uteis_80k_dezembro_2026(feriados):
+    """Primeiros `_TERMOMETRO_OLYMPUS_80K_QTD_DIAS_UTEIS` dias úteis a
+    partir de `_TERMOMETRO_OLYMPUS_80K_INICIO` — dia de semana (seg-sex)
+    que não está em `feriados`. `feriados` pode vir None (CRN falhou ao
+    carregar em _calcular_dados): nesse caso só considera fim de semana,
+    sem feriado, igual um fallback seguro (não derruba o cálculo)."""
+    feriados = feriados or set()
+    dias = []
+    dia = _TERMOMETRO_OLYMPUS_80K_INICIO
+    limite = dia + timedelta(days=60)  # trava de segurança, nunca deveria chegar aqui
+    while len(dias) < _TERMOMETRO_OLYMPUS_80K_QTD_DIAS_UTEIS and dia < limite:
+        if dia.weekday() < 5 and dia not in feriados:
+            dias.append(dia)
+        dia += timedelta(days=1)
+    return set(dias)
+
+
+def _meta_termometro_olympus_do_dia(dia, feriados=None):
+    if dia in _TERMOMETRO_OLYMPUS_METAS_ESPECIAIS:
+        return _TERMOMETRO_OLYMPUS_METAS_ESPECIAIS[dia]
+    if dia.weekday() == _QUINTA_FEIRA:
+        # Pedido do João 01/12: toda quinta-feira fica em R$150K, mesmo
+        # dentro da janela de ramp-down de dezembro abaixo.
+        return _TERMOMETRO_OLYMPUS_META_PADRAO
+    if dia in _dias_uteis_80k_dezembro_2026(feriados):
+        return _TERMOMETRO_OLYMPUS_META_80K
+    return _TERMOMETRO_OLYMPUS_META_PADRAO
 
 
 def _vendas_diarias_olympus_mult(deals):
@@ -387,13 +425,14 @@ def _vendas_diarias_olympus_mult(deals):
     return por_dia
 
 
-def _termometro_olympus_hoje(deals_realizado_olympus, hoje):
+def _termometro_olympus_hoje(deals_realizado_olympus, hoje, feriados=None):
     """Monta o dict pronto pro template: meta/realizado/% DE HOJE (modo
     diário, ver comentário acima) a partir da MESMA lista de deals que
     compõe `realizado_olympus` (squad Olympus + extra DONOS_VALIDOS_EXTRA_
     FINANCEIRO_OLYMPUS), só quebrada pro dia de hoje — nenhuma regra de
-    negócio nova, só reaproveita _valor_multiplicador de sempre."""
-    meta = _meta_termometro_olympus_do_dia(hoje)
+    negócio nova, só reaproveita _valor_multiplicador de sempre. `feriados`
+    é só pro ramp-down de dezembro (ver _meta_termometro_olympus_do_dia)."""
+    meta = _meta_termometro_olympus_do_dia(hoje, feriados)
     vendas_por_dia = _vendas_diarias_olympus_mult(deals_realizado_olympus)
     realizado = vendas_por_dia.get(hoje, 0.0)
     pct = round((realizado / meta) * 100, 1) if meta else None
@@ -1040,6 +1079,7 @@ def _calcular_dados(month_str):
         dias_uteis_mes = fontes.dias_uteis_total(ano, mes, feriados)
     except crn_bridge.fontes.FonteInvalida as e:
         avisos.append(f"Não consegui ler Feriados pela CRN ({e}) — meta diária do Closer (fora dos fixos) ficou incompleta.")
+        feriados = None  # usado também pelo Termômetro (ramp-down de dezembro) mais abaixo — precisa existir mesmo se a CRN falhar aqui.
         dias_uteis_mes = None
 
     _nomes_closer_fixa_norm = {crn_texto.norm(n) for n in NOMES_CLOSER_META_FIXA}
@@ -1291,7 +1331,7 @@ def _calcular_dados(month_str):
     closers_olympus = []
     if mostrar_termometro_olympus:
         termometro_olympus = _termometro_olympus_hoje(
-            deals_olympus + deals_extra_financeiro_olympus, hoje
+            deals_olympus + deals_extra_financeiro_olympus, hoje, feriados
         )
     else:
         # Detalhamento Closer (só squad OLYMPUS): meta do dia e vendido hoje

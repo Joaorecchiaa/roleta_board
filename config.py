@@ -351,6 +351,9 @@ COLABORADORES_REMOVIDOS_MANUALMENTE = {
     "Camila Cardoso",
     # Guilherme Vaillant: saiu do time (pedido do João, 19/11/2026).
     "Guilherme Vaillant",
+    # Michel Nascimento e Lucas Dias: saíram do time (pedido do João, 09/12/2026).
+    "Michel Nascimento",
+    "Lucas Dias",
 }
 
 # Líderes (Team Leader/Head) que PODEM validar reunião pra conta própria
